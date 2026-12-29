@@ -1,0 +1,41 @@
+-- Criar individualmente na tabela FatoEntrega.
+-- Sintaxe usa ",". Se o Power BI em Português exigir ";", troque separadores de argumentos.
+Casos = SUM(FatoEntrega[casos])
+Resolvidas = SUM(FatoEntrega[resolvidas])
+Nao Resolvidas = SUM(FatoEntrega[nao_resolvidas])
+Sem Avaliacao = SUM(FatoEntrega[sem_avaliacao])
+Avaliadas = [Resolvidas] + [Nao Resolvidas]
+Taxa Nao Resolvidas = DIVIDE([Nao Resolvidas], [Avaliadas])
+Cobertura Avaliacao = DIVIDE([Avaliadas], [Casos])
+Indice Solucao Oficial = DIVIDE([Resolvidas] + [Sem Avaliacao], [Casos])
+Amostra Pequena = IF(ISBLANK([Avaliadas]), BLANK(), IF([Avaliadas] < 30, "Amostra pequena", ""))
+Parcela Nao Resolvidas = DIVIDE([Nao Resolvidas], CALCULATE([Nao Resolvidas], ALLSELECTED(DimMotivo[motivo])))
+Ranking Volume = RANKX(ALLSELECTED(DimMotivo[motivo]), [Nao Resolvidas], , DESC, DENSE)
+Pareto Motivos =
+VAR v = [Nao Resolvidas]
+VAR itens = FILTER(ALLSELECTED(DimMotivo[motivo]), [Nao Resolvidas] >= v)
+RETURN DIVIDE(SUMX(itens,[Nao Resolvidas]),CALCULATE([Nao Resolvidas],ALLSELECTED(DimMotivo[motivo])))
+-- Empates entram juntos na acumulada do Pareto DAX; SQL/Python desempata por casos e alfabeto.
+Alerta Piloto = IF([Avaliadas]>=30 && [Cobertura Avaliacao]>=0.40 && [Taxa Nao Resolvidas]>=0.40 && [Nao Resolvidas]>=20, "Revisar", "Sem gatilho")
+Prazo n =
+CALCULATE(SUM(Distribuicao[quantidade]),Distribuicao[metrica]="Tempo de resposta (dias)",NOT ISBLANK(Distribuicao[valor]))
+Prazo Medio =
+DIVIDE(CALCULATE(SUMX(Distribuicao,Distribuicao[valor]*Distribuicao[quantidade]),Distribuicao[metrica]="Tempo de resposta (dias)",NOT ISBLANK(Distribuicao[valor])),[Prazo n])
+Nota n =
+CALCULATE(SUM(Distribuicao[quantidade]),Distribuicao[metrica]="Nota do consumidor",NOT ISBLANK(Distribuicao[valor]))
+Nota Media =
+DIVIDE(CALCULATE(SUMX(Distribuicao,Distribuicao[valor]*Distribuicao[quantidade]),Distribuicao[metrica]="Nota do consumidor",NOT ISBLANK(Distribuicao[valor])),[Nota n])
+Prazo Mediano =
+VAR bins = CALCULATETABLE(SUMMARIZE(Distribuicao,Distribuicao[valor],"n",SUM(Distribuicao[quantidade])),Distribuicao[metrica]="Tempo de resposta (dias)",NOT ISBLANK(Distribuicao[valor]))
+VAR t = SUMX(bins,[n])
+VAR lower = INT((t+1)/2)
+VAR upper = INT((t+2)/2)
+VAR accum = ADDCOLUMNS(bins,"cum",VAR v=Distribuicao[valor] RETURN SUMX(FILTER(bins,Distribuicao[valor]<=v),[n]))
+RETURN IF(t>0,DIVIDE(MINX(FILTER(accum,[cum]>=lower),Distribuicao[valor])+MINX(FILTER(accum,[cum]>=upper),Distribuicao[valor]),2))
+Nota Mediana =
+VAR bins = CALCULATETABLE(SUMMARIZE(Distribuicao,Distribuicao[valor],"n",SUM(Distribuicao[quantidade])),Distribuicao[metrica]="Nota do consumidor",NOT ISBLANK(Distribuicao[valor]))
+VAR t = SUMX(bins,[n])
+VAR lower = INT((t+1)/2)
+VAR upper = INT((t+2)/2)
+VAR accum = ADDCOLUMNS(bins,"cum",VAR v=Distribuicao[valor] RETURN SUMX(FILTER(bins,Distribuicao[valor]<=v),[n]))
+RETURN IF(t>0,DIVIDE(MINX(FILTER(accum,[cum]>=lower),Distribuicao[valor])+MINX(FILTER(accum,[cum]>=upper),Distribuicao[valor]),2))

@@ -1,0 +1,42 @@
+# MODELO POWER BI | importação de agregados
+# 1. Crie parâmetro Texto PastaSaida: caminho absoluto até a pasta "saida".
+# Exemplo: C:\caminho\do\projeto\saida
+# 2. Consulta em branco chamada fnCsv, Editor Avançado:
+(nome as text) as table =>
+let
+    Fonte = Csv.Document(File.Contents(PastaSaida & "\" & nome & ".csv"),[Delimiter=",",Encoding=65001,QuoteStyle=QuoteStyle.Csv]),
+    Cabecalhos = Table.PromoteHeaders(Fonte,[PromoteAllScalars=true]),
+    Nulos = Table.ReplaceValue(Cabecalhos,"",null,Replacer.ReplaceValue,Table.ColumnNames(Cabecalhos))
+in
+    Nulos
+# Desabilite o carregamento da função (só auxilia).
+
+# 3. Consulta nome FatoEntrega:
+let
+    Fonte = fnCsv("fato_entrega"),
+    Tipos = Table.TransformColumnTypes(Fonte,{{"mes",type text},{"uf",type text},{"motivo",type text},{"casos",Int64.Type},{"resolvidas",Int64.Type},{"nao_resolvidas",Int64.Type},{"sem_avaliacao",Int64.Type},{"avaliadas",Int64.Type}}, "en-US"),
+    Resultado = Table.SelectColumns(Tipos,{"mes","uf","motivo","casos","resolvidas","nao_resolvidas","sem_avaliacao","avaliadas"})
+in Resultado
+
+# 4. Consulta nome Distribuicao:
+let
+    Fonte = fnCsv("distribuicao"),
+    Tipos = Table.TransformColumnTypes(Fonte,{{"mes",type text},{"uf",type text},{"motivo",type text},{"metrica",type text},{"valor",type number},{"quantidade",Int64.Type}}, "en-US")
+in Tipos
+
+# 5. Consultas dimensão, cada linha como consulta independente:
+# Nome DimMes:
+let Fonte=fnCsv("dim_mes"), Tipos=Table.TransformColumnTypes(Fonte,{{"mes",type text}}), Data=Table.AddColumn(Tipos,"InicioMes",each Date.FromText([mes]&"-01"),type date) in Data
+# Nome DimUF:
+let Fonte=fnCsv("dim_uf"), Tipos=Table.TransformColumnTypes(Fonte,{{"uf",type text}}) in Tipos
+# Nome DimMotivo:
+let Fonte=fnCsv("dim_motivo"), Tipos=Table.TransformColumnTypes(Fonte,{{"motivo",type text}}) in Tipos
+# Nome ProconSP (tabela desconectada):
+let Fonte=fnCsv("historico_sp"), Tipos=Table.TransformColumnTypes(Fonte,{{"ano",Int64.Type},{"empresa",type text},{"reclamacoes_fundamentadas",Int64.Type},{"indice_atendidas_pct",type number},{"procons_municipais",Int64.Type},{"nao_atendidas_pct",type number},{"variacao_pct",type number},{"diferenca_reclamacoes",Int64.Type},{"total_nao_atendidas_estimado",Int64.Type},{"total_atendidas_estimado",Int64.Type}},"en-US") in Tipos
+
+# Não cole os comentários # no Editor Avançado, apenas o bloco M de cada consulta.
+# Relacionamentos 1:* unidirecionais, dimensão para fatos:
+# DimMes[mes] -> FatoEntrega[mes] e Distribuicao[mes]
+# DimUF[uf] -> FatoEntrega[uf] e Distribuicao[uf]
+# DimMotivo[motivo] -> FatoEntrega[motivo] e Distribuicao[motivo]
+# ProconSP isolada para evitar mistura de populações.
