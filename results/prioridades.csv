@@ -1,0 +1,5 @@
+﻿motivo,casos,resolvidas,nao_resolvidas,sem_avaliacao,avaliadas,taxa_nao_resolvidas_pct,cobertura_avaliacao_pct,amostra_pequena,parcela_nao_resolvidas_pct,pareto_acumulado_pct
+Não entrega / demora na entrega do produto,2340,655,281,1404,936,30.021368,40.000000,False,63.718821,63.718821
+Produto entregue incompleto / diferente do pedido,1335,485,151,699,636,23.742138,47.640449,False,34.240363,97.959184
+Produto entregue incompleto / diferente do pedido / danificado,45,14,7,24,21,33.333333,46.666667,True,1.587302,99.546485
+Demora na montagem / montagem incorreta / incompleta,11,3,2,6,5,40.000000,45.454545,True,0.453515,100.000000
