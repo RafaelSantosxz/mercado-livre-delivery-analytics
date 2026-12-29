@@ -1,0 +1,14 @@
+dados/
+saida/
+saida_anterior/
+saida_tmp_*/
+saida_STATUS.txt
+__pycache__/
+*.pyc
+*.pbix
+*.pbit
+*.db
+*.xlsx
+*.zip
+.env
+.venv/
